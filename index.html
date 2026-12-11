@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#175cd3">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <title>Инвентарь+ — учёт имущества кафедры</title>
+  <script src="https://unpkg.com/html5-qrcode" defer></script>
+  <style>
+    :root{--blue:#175cd3;--blue2:#eff4ff;--ink:#182230;--muted:#667085;--line:#e4e7ec;--bg:#f8fafc;--danger:#b42318}
+    *{box-sizing:border-box}body{margin:0;font-family:Inter,Segoe UI,Arial,sans-serif;color:var(--ink);background:var(--bg)}
+    button,input,select,textarea{font:inherit}button{cursor:pointer}.hidden{display:none!important}
+    #loginPage{min-height:100vh;display:grid;place-items:center;padding:24px;background:linear-gradient(135deg,#eef4ff,#fff)}
+    .login-card{width:min(420px,100%);background:#fff;border:1px solid var(--line);border-radius:16px;padding:32px;box-shadow:0 16px 40px #10182814}
+    .brand{display:flex;align-items:center;gap:10px;font-size:22px;font-weight:750;margin-bottom:24px}.brand-mark{width:38px;height:38px;border-radius:10px;background:var(--blue);display:grid;place-items:center;color:#fff}
+    .field{margin:12px 0}.field label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}.field input,.field select,.field textarea{width:100%;padding:11px 12px;border:1px solid #d0d5dd;border-radius:8px;background:#fff}
+    .primary{border:0;background:var(--blue);color:#fff;border-radius:8px;padding:11px 16px;font-weight:650}.secondary{border:1px solid #d0d5dd;background:#fff;border-radius:8px;padding:9px 12px}.danger{border:0;background:var(--danger);color:#fff;border-radius:8px;padding:9px 12px}
+    #app{min-height:100vh}.sidebar{position:fixed;left:0;top:0;bottom:0;width:248px;background:#101828;color:#fff;padding:18px 12px;display:flex;flex-direction:column}
+    .sidebar .brand{padding:8px}.nav{display:flex;flex-direction:column;gap:4px}.nav button{border:0;background:none;color:#d0d5dd;text-align:left;padding:11px 12px;border-radius:8px}.nav button.active,.nav button:hover{background:#1d2939;color:#fff}
+    .userbox{margin-top:auto;border-top:1px solid #344054;padding:14px 8px 4px}.userbox small{color:#98a2b3}
+    .content{margin-left:248px;padding:24px 32px}.topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}.topbar h1{margin:0;font-size:24px}.page-heading{display:flex;align-items:center;gap:12px}
+    .toolbar{display:flex;gap:8px;flex-wrap:wrap}.card{background:#fff;border:1px solid var(--line);border-radius:12px}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}.stat{padding:16px}.stat b{font-size:26px}.stat span{display:block;color:var(--muted);font-size:13px;margin-top:4px}
+    .tablewrap{overflow:auto}.table{width:100%;border-collapse:collapse}.table th{text-align:left;font-size:12px;color:var(--muted);background:#f9fafb;border-bottom:1px solid var(--line);padding:11px}.table td{padding:12px;border-bottom:1px solid var(--line);font-size:14px}.table tr:hover td{background:#fcfcfd}
+    .badge{display:inline-flex;padding:3px 8px;border-radius:999px;font-size:12px;background:#eef4ff;color:#175cd3}.badge.green{background:#ecfdf3;color:#027a48}.badge.red{background:#fef3f2;color:#b42318}.badge.amber{background:#fffaeb;color:#b54708}
+    .filters{display:grid;grid-template-columns:2fr repeat(3,1fr);gap:8px;padding:12px}.history-filters{grid-template-columns:2fr repeat(4,1fr)}.asset-actions{display:flex;gap:8px;flex-wrap:wrap}.modal{position:fixed;inset:0;background:#10182880;display:grid;place-items:center;padding:16px;z-index:20}.modal-box{width:min(720px,100%);max-height:90vh;overflow:auto;background:#fff;border-radius:14px;padding:20px}.modal-head{display:flex;justify-content:space-between;align-items:center}.form-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.form-grid .wide{grid-column:1/-1}
+    .asset-search{position:relative;min-width:0}.asset-search input{width:100%;padding:11px 12px;border:1px solid #d0d5dd;border-radius:8px;background:#fff}.asset-suggestions{position:absolute;top:calc(100% + 4px);left:0;right:0;max-height:260px;overflow:auto;background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 10px 24px #1018281f;z-index:12}.asset-suggestions button{display:block;width:100%;padding:10px 12px;border:0;background:#fff;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.asset-suggestions button:hover,.asset-suggestions button.active{background:var(--blue2);color:var(--blue)}
+    #reader{max-width:500px;margin:12px auto}.toast{position:fixed;right:20px;bottom:20px;background:#101828;color:#fff;padding:12px 16px;border-radius:8px;z-index:30}
+    @media(max-width:900px) and (min-width:641px){.sidebar{width:74px}.sidebar .brand span,.nav button span,.userbox div{display:none}.nav button{text-align:center}.content{margin-left:74px;padding:20px}.stats{grid-template-columns:repeat(2,1fr)}.filters{grid-template-columns:1fr 1fr}.form-grid{grid-template-columns:1fr}}
+    button,input,select,textarea{min-width:0}
+    button{transition:background-color .18s ease,border-color .18s ease,transform .18s ease}
+    button:active{transform:translateY(1px)}
+    :focus-visible{outline:3px solid #84adff;outline-offset:2px}
+    @media(max-width:640px){
+      body{min-width:0;background:#f4f7fb}
+      #loginPage{min-height:100svh;padding:20px;background:radial-gradient(ellipse at top,#e8f0ff 0,#f8faff 48%,#fff 100%)}
+      .login-card{width:min(420px,100%);padding:26px 22px;border-radius:20px;box-shadow:0 20px 55px #183b7218}
+      .login-card .brand{margin-bottom:28px}
+      .login-card h2{font-size:23px}
+      .field input,.field select,.field textarea{min-height:46px;border-radius:11px}
+      .primary,.secondary,.danger{min-height:44px;border-radius:11px}
+      .primary{box-shadow:0 5px 12px #175cd326}
+      #app{padding-bottom:env(safe-area-inset-bottom)}
+      .sidebar{left:0;right:0;top:auto;bottom:0;width:100%;height:auto;padding:7px 8px calc(7px + env(safe-area-inset-bottom));display:block;background:#fff;color:var(--ink);border-top:1px solid #e8edf5;box-shadow:0 -8px 28px #18223012;z-index:10}
+      .sidebar .brand,.sidebar .userbox{display:none}
+      .nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}
+      .nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:56px;padding:6px 1px;border-radius:12px;color:#667085;text-align:center}
+      .nav button b{font-size:20px;line-height:1}
+      .nav button span{display:block;max-width:100%;overflow:hidden;color:inherit;font-size:clamp(8px,2.4vw,10px);line-height:1.1;text-overflow:ellipsis;white-space:nowrap}
+      .nav button.active,.nav button:hover{background:#eff4ff;color:var(--blue)}
+      .content{width:100%;min-width:0;margin:0;padding:18px 14px calc(82px + env(safe-area-inset-bottom));overflow:hidden}
+      .topbar{align-items:flex-start;flex-direction:column;gap:12px;margin-bottom:16px}
+      .topbar h1{font-size:23px;letter-spacing:-.03em}
+      .page-heading{width:100%;justify-content:space-between;gap:8px}
+      .page-heading button{padding:9px 10px;font-size:12px;white-space:nowrap}
+      .toolbar{display:grid;width:100%;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+      .toolbar button{padding:9px 10px;font-size:13px}
+      .toolbar #addAssetBtn{grid-column:1/-1;grid-row:1}
+      .card{border-radius:14px;box-shadow:0 2px 8px #18223008}
+      .stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-bottom:12px}
+      .stat{padding:13px 12px;border-radius:13px}
+      .stat b{font-size:23px}
+      .stat span{font-size:12px;line-height:1.35}
+      .filters{grid-template-columns:minmax(0,1fr);gap:8px;padding:11px}
+      .filters input,.filters select{min-height:44px;padding:10px 12px;border:1px solid #dfe5ef;border-radius:10px;background:#fff;color:var(--ink);outline:none}
+      .filters input:focus,.filters select:focus{border-color:#84adff;box-shadow:0 0 0 3px #175cd31a}
+      .tablewrap{width:100%;overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+      .table{min-width:680px}
+      .table th{padding:10px;font-size:11px;white-space:nowrap}
+      .table td{padding:10px;font-size:13px}
+      #assetTable .table{display:block;min-width:0;border-collapse:separate}
+      #assetTable .table thead{display:none}
+      #assetTable .table tbody{display:grid;gap:9px;padding:10px}
+      #assetTable .table tbody tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 12px;padding:13px;border:1px solid #e8edf5;border-radius:13px;background:#fff;box-shadow:0 2px 8px #18223008}
+      #assetTable .table tbody td{display:block;min-width:0;padding:0;border:0;color:#344054;font-size:12px}
+      #assetTable .table tbody td:first-child{grid-column:1/-1;color:var(--ink);font-size:15px}
+      #assetTable .table tbody td:first-child b{display:block;overflow-wrap:anywhere}
+      #assetTable .table tbody td:first-child small{display:none}
+      #assetTable .table tbody td:nth-child(2){grid-column:1}
+      #assetTable .table tbody td:nth-child(3){grid-column:2}
+      #assetTable .table tbody td:nth-child(4){grid-column:1}
+      #assetTable .table tbody td:nth-child(5){grid-column:2}
+      #assetTable .table tbody td[data-label]::before{display:block;margin-bottom:3px;color:var(--muted);font-size:10px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;content:attr(data-label)}
+      #assetTable .table tbody td:last-child{grid-column:1/-1}
+      #assetTable .table tbody td:last-child button{width:100%;min-height:40px}
+      #assetTable .table td[colspan]{grid-column:1/-1;padding:16px;text-align:center}
+      .modal{align-items:end;padding:0}
+      .modal-box{width:100%;max-height:90dvh;padding:18px 16px calc(18px + env(safe-area-inset-bottom));border-radius:20px 20px 0 0}
+      .modal-head{position:sticky;top:-18px;margin:-18px -16px 14px;padding:16px;background:#fff;border-bottom:1px solid var(--line);z-index:1}
+      .form-grid{grid-template-columns:minmax(0,1fr);gap:4px}
+      .form-grid .wide{grid-column:auto}
+      .modal-box .form-grid~div[style*="display:flex"]{flex-wrap:wrap}
+      .modal-box button{min-height:44px}
+      #reader{width:100%;max-width:100%;overflow:hidden}
+      #reader video{max-width:100%}
+      .toast{right:12px;bottom:calc(76px + env(safe-area-inset-bottom));left:12px;text-align:center}
+    }
+    @media(max-width:360px){
+      .content{padding-right:10px;padding-left:10px}
+      .sidebar{padding-right:4px;padding-left:4px}
+      .nav{gap:1px}
+      .nav button b{font-size:18px}
+    }
+    .review-filters{display:flex;flex-wrap:wrap;gap:7px;padding:0 12px 12px}
+    .review-chip{border:1px solid #d0d5dd;border-radius:20px;padding:7px 12px;background:white;color:#475467;font-size:13px;font-weight:600}
+    .review-chip[aria-pressed=true]{background:#175cd3;border-color:#175cd3;color:white}
+    .review-chip.issue[aria-pressed=true]{background:#a53e08;border-color:#a53e08}
+    .review-chip.done[aria-pressed=true]{background:#067647;border-color:#067647}
+    .review-tag{display:block;width:fit-content;margin-top:6px;border:1px solid #d0d5dd;border-radius:8px;padding:5px 9px;background:#f9fafb;color:#475467;font-size:13px;font-weight:600}
+    .review-tag.issue{color:#93370d;background:#fff4e5;border-color:#fed7aa}
+    .review-tag.done{color:#05603a;background:#ecfdf3;border-color:#abefc6}
+    button.review-tag:hover{border-color:currentColor}
+  </style>
+</head>
+<body>
+<section id="loginPage">
+  <div class="login-card">
+    <div class="brand"><div class="brand-mark">И+</div><span>Инвентарь+</span></div>
+    <h2 style="margin-top:0">Вход в систему</h2>
+    <div class="field"><label>Логин</label><input id="login" autocomplete="username"></div>
+    <div class="field"><label>Пароль</label><input id="password" type="password" autocomplete="current-password"></div>
+    <button class="primary" id="loginBtn" style="width:100%">Войти</button>
+  </div>
+</section>
+<section id="app" class="hidden">
+  <aside class="sidebar">
+    <div class="brand"><div class="brand-mark">И+</div><span>Инвентарь+</span></div>
+    <nav class="nav">
+      <button class="active" data-page="assets"><b>▦</b> <span>Имущество</span></button>
+      <button data-page="rooms"><b>⌂</b> <span>Аудитории</span></button>
+      <button data-page="scanner"><b>⌗</b> <span>Сканирование</span></button>
+      <button data-page="history"><b>↺</b> <span>История</span></button>
+      <button class="admin-only" data-page="users"><b>♙</b> <span>Пользователи</span></button>
+    </nav>
+    <div class="userbox"><div id="currentUser"></div><small id="currentRole"></small></div>
+  </aside>
+  <main class="content">
+    <div class="topbar"><div class="page-heading"><h1 id="pageTitle">Имущество</h1><button class="secondary" id="changePasswordBtn">Сменить пароль</button></div><div class="toolbar">
+      <button class="secondary admin-only" id="importBtn">Импорт Excel</button>
+      <button class="secondary admin-only" id="exportBtn">Выгрузить Excel</button>
+      <button class="primary admin-only" id="addAssetBtn">+ Добавить предмет</button>
+      <input type="file" id="importFile" accept=".xlsx" class="hidden">
+    </div></div>
+    <section id="page-assets">
+      <div class="stats" id="stats"></div>
+      <div class="card"><div class="filters">
+        <div class="asset-search"><input id="assetSearch" placeholder="Название, инв. номер или аудитория" role="combobox" aria-autocomplete="list" aria-controls="assetSuggestions" aria-expanded="false" autocomplete="off"><div id="assetSuggestions" class="asset-suggestions hidden" role="listbox"></div></div>
+        <select id="statusFilter"><option value="">Все статусы</option><option>В наличии</option><option>Списано</option><option>В ремонте</option><option>Ожидает распределения</option></select>
+        <select id="categoryFilter"><option value="">Все категории</option><option>мебель</option><option>оборудование</option><option>прочее</option></select>
+        <select id="roomFilter"><option value="">Все аудитории</option></select>
+      </div>
+      <div class="review-filters" id="reviewFilters" role="group" aria-label="Фильтр по отметке"></div>
+      <div class="tablewrap" id="assetTable"></div></div>
+    </section>
+    <section id="page-rooms" class="hidden"><div class="card"><div style="padding:12px" class="admin-only"><button class="primary" id="addRoomBtn">+ Добавить аудиторию</button></div><div id="roomGrid"></div></div></section>
+    <section id="page-scanner" class="hidden"><div class="card" style="padding:16px;text-align:center"><button class="primary" id="startScan">Запустить камеру</button><div id="reader"></div><div id="scanResult"></div></div></section>
+    <section id="page-history" class="hidden"><div class="card">
+      <div class="filters history-filters">
+        <input id="historyObject" placeholder="Поиск по предмету или аудитории">
+        <select id="historyOperation"><option value="">Все операции</option></select>
+        <input id="historyFrom" type="date" aria-label="Дата начала">
+        <input id="historyTo" type="date" aria-label="Дата окончания">
+        <select id="historyUser"><option value="">Все пользователи</option></select>
+      </div>
+      <div class="tablewrap" id="historyTable"></div>
+    </div></section>
+    <section id="page-users" class="hidden"><div class="card"><div style="padding:12px"><button class="primary" id="addUserBtn">+ Создать пользователя</button></div><div id="userTable"></div></div></section>
+  </main>
+</section>
+<div id="modal" class="modal hidden"></div>
+<div id="toast" class="toast hidden"></div>
+<script>
+let me=null,rooms=[],assets=[],historyRows=null,lastScannedPayload=null;
+let assetSuggestionTimer=null,assetLoadTimer=null,assetSearchRequest=0,assetLoadRequest=0,activeSuggestion=-1;
+const $=s=>document.querySelector(s);
+async function api(path,opt={}){const r=await fetch(path,{headers:{'Content-Type':'application/json'},...opt});let d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||'Ошибка сервера');return d}
+function numberValue(id){const value=$('#'+id).value;return value===''?null:Number(value)}
+function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[c]))}
+function toast(s){const t=$('#toast');t.textContent=s;t.classList.remove('hidden');setTimeout(()=>t.classList.add('hidden'),3000)}
+function badge(s){const c=s==='В наличии'?'green':s==='Списано'?'red':s==='В ремонте'?'amber':'';return `<span class="badge ${c}">${esc(s)}</span>`}
+function numericField(id,label,value){return `<div class="field"><label>${esc(label)}</label><input id="${id}" type="number" min="0" step="0.01" value="${esc(value??0)}"></div>`}
+async function refresh(){me=await api('/api/me');$('#loginPage').classList.add('hidden');$('#app').classList.remove('hidden');$('#currentUser').textContent=me.full_name;$('#currentRole').textContent=me.role;if(me.role!=='Администратор')document.querySelectorAll('.admin-only').forEach(e=>e.classList.add('hidden'));if(me.temporary_password){openPassword(true);return}await loadRooms();await loadAssets()}
+async function loadRooms(){rooms=await api('/api/rooms');$('#roomFilter').innerHTML='<option value="">Все аудитории</option>'+rooms.map(r=>`<option value="${esc(r.number)}">${esc(r.number)} — ${esc(r.name)}</option>`).join('');renderRooms()}
+const reviewFlags = ['Без отметки', 'Есть недочёт', 'Всё гуд'];
+let reviewFilter = '';
+
+function reviewColor(flag) {
+  if (flag === 'Есть недочёт') return 'issue';
+  if (flag === 'Всё гуд') return 'done';
+  return '';
+}
+
+function reviewField(id, selected = reviewFlags[0]) {
+  const options = reviewFlags.map(flag =>
+    `<option ${flag === selected ? 'selected' : ''}>${flag}</option>`
+  ).join('');
+  return `<div class="field wide"><label for="${id}">Отметка</label>
+    <select id="${id}" ${me.role === 'Администратор' ? '' : 'disabled'}>${options}</select></div>`;
+}
+
+function reviewTag(asset) {
+  const flag = asset.review_flag;
+  const style = 'review-tag ' + reviewColor(flag);
+  if (me.role !== 'Администратор') return `<span class="${style}">${esc(flag)}</span>`;
+  return `<button class="${style}" data-review="${asset.id}" title="Изменить отметку и примечание">⚑ ${esc(flag)}</button>`;
+}
+
+const reviewFilters = $('#reviewFilters');
+reviewFilters.innerHTML = ['', ...reviewFlags].map(flag =>
+  `<button class="review-chip ${reviewColor(flag)}" data-flag="${flag}" aria-pressed="${!flag}">${flag || 'Все отметки'}</button>`
+).join('');
+reviewFilters.onclick = event => {
+  const button = event.target.closest('[data-flag]');
+  if (!button) return;
+  reviewFilter = button.dataset.flag;
+  for (const item of reviewFilters.children) {
+    item.setAttribute('aria-pressed', String(item === button));
+  }
+  loadAssets();
+};
+
+$('#assetTable').addEventListener('click', event => {
+  const button = event.target.closest('[data-review]');
+  if (!button) return;
+  const asset = assets.find(item => item.id === button.dataset.review);
+  if (!asset) return;
+  modal(`<h3>${esc(asset.name)}</h3>
+    ${reviewField('quickFlag', asset.review_flag)}
+    <div class="field"><label for="quickNote">Примечание</label>
+    <textarea id="quickNote" rows="4">${esc(asset.note || '')}</textarea></div>
+    <button class="primary" id="saveReview">Сохранить</button>`);
+  const save = $('#saveReview');
+  save.onclick = async () => {
+    const changes = {};
+    const flag = $('#quickFlag').value;
+    const note = $('#quickNote').value;
+    if (flag !== asset.review_flag) changes.review_flag = flag;
+    if (note !== (asset.note || '')) changes.note = note;
+    if (!Object.keys(changes).length) return closeModal();
+    save.disabled = true;
+    try {
+      await api('/api/assets/' + asset.id, {method:'PATCH', body:JSON.stringify(changes)});
+      if (save.isConnected) closeModal();
+      await loadAssets();
+      toast('Изменения сохранены');
+    } catch (error) {
+      save.disabled = false;
+      toast(error.message);
+    }
+  };
+});
+
+async function loadAssets(){const request=++assetLoadRequest;const p=new URLSearchParams();if(reviewFilter)p.set('review_flag',reviewFilter);if(assetSearch.value)p.set('search',assetSearch.value);if(statusFilter.value)p.set('status',statusFilter.value);if(categoryFilter.value)p.set('category',categoryFilter.value);if(roomFilter.value)p.set('room',roomFilter.value);const result=await api('/api/assets?'+p);if(request!==assetLoadRequest)return;assets=result;renderAssets()}
+function closeAssetSuggestions(){clearTimeout(assetSuggestionTimer);assetSearchRequest++;const list=$('#assetSuggestions');list.classList.add('hidden');list.innerHTML='';assetSearch.setAttribute('aria-expanded','false');assetSearch.removeAttribute('aria-activedescendant');activeSuggestion=-1}
+function selectAssetSuggestion(value){assetSearch.value=value;closeAssetSuggestions();loadAssets()}
+function renderAssetSuggestions(suggestions){const list=$('#assetSuggestions');activeSuggestion=-1;list.innerHTML=suggestions.map((value,index)=>`<button type="button" id="assetSuggestion${index}" role="option" aria-selected="false">${esc(value)}</button>`).join('');list.classList.toggle('hidden',suggestions.length===0);assetSearch.setAttribute('aria-expanded',String(suggestions.length>0));list.querySelectorAll('button').forEach(button=>button.onclick=()=>selectAssetSuggestion(button.textContent));}
+function scheduleAssetSuggestions(){clearTimeout(assetSuggestionTimer);const query=assetSearch.value.trim();if(query.length<2){assetSearchRequest++;closeAssetSuggestions();return}const request=++assetSearchRequest;assetSuggestionTimer=setTimeout(async()=>{try{const suggestions=await api('/api/assets/suggestions?q='+encodeURIComponent(query));if(request===assetSearchRequest)renderAssetSuggestions(suggestions)}catch(e){if(request===assetSearchRequest){closeAssetSuggestions();toast(e.message)}}},180)}
+function moveAssetSuggestion(direction){const options=$('#assetSuggestions').querySelectorAll('button');if(!options.length)return false;activeSuggestion=activeSuggestion<0?(direction>0?0:options.length-1):(activeSuggestion+direction+options.length)%options.length;options.forEach((option,index)=>{option.classList.toggle('active',index===activeSuggestion);option.setAttribute('aria-selected',String(index===activeSuggestion))});assetSearch.setAttribute('aria-activedescendant',options[activeSuggestion].id);return true}
+function renderAssets(){const counts={all:assets.length,inStock:assets.filter(a=>a.status==='В наличии').length,repair:assets.filter(a=>a.status==='В ремонте').length,writeoff:assets.filter(a=>a.status==='Списано').length};$('#stats').innerHTML=`<div class="card stat"><b>${counts.all}</b><span>Всего единиц</span></div><div class="card stat"><b>${counts.inStock}</b><span>В наличии</span></div><div class="card stat"><b>${counts.repair}</b><span>В ремонте</span></div><div class="card stat"><b>${counts.writeoff}</b><span>Списано</span></div>`;
+const canAssignRoom=me.role==='Администратор'||me.role==='Инвентаризатор';
+$('#assetTable').innerHTML=`<table class="table"><thead><tr><th>Название</th><th>Инвентарный №</th><th>Категория</th><th>Аудитория</th><th>Статус</th><th></th></tr></thead><tbody>${assets.map(a=>`<tr><td><b>${esc(a.name)}</b><br><small>${esc(a.id)}</small>${reviewTag(a)}</td><td data-label="Инв. №">${esc(a.inventory_number||'Без номера')}</td><td data-label="Категория">${esc(a.category)}</td><td data-label="Аудитория">${esc(a.room_number||'Не распределено')}</td><td data-label="Статус">${badge(a.status)}</td><td><button class="secondary" onclick="openAsset('${a.id}')">Открыть</button>${canAssignRoom?` <button class="secondary" onclick="openAssetRoom('${a.id}')">АУДИТОРИЯ</button>`:''}</td></tr>`).join('')||'<tr><td colspan="6">Ничего не найдено</td></tr>'}</tbody></table>`}
+function openAssetRoom(assetId){const asset=assets.find(item=>item.id===assetId);if(!asset)return toast('Предмет не найден');if(!rooms.length)return toast('Сначала добавьте аудиторию во вкладке «Аудитории»');modal(`<h3>Выберите аудиторию для предмета «${esc(asset.name)}»</h3><div class="field"><label>Аудитория</label><select id="assetRoomSelect">${rooms.map(room=>`<option value="${esc(room.id)}" ${asset.current_room_id===room.id?'selected':''}>${esc(room.number)} — ${esc(room.name)}</option>`).join('')}</select></div><button class="primary" onclick="saveAssetRoom('${asset.id}')">Сохранить аудиторию</button>`)}
+async function saveAssetRoom(assetId){const roomId=$('#assetRoomSelect').value;if(!roomId)return toast('Выберите аудиторию');try{const result=await api('/api/assets/'+assetId+'/move',{method:'POST',body:JSON.stringify({room_id:roomId})});closeModal();await Promise.all([loadRooms(),loadAssets()]);toast(result.moved===false?'Предмет уже находится в этой аудитории':'Аудитория предмета обновлена')}catch(e){toast(e.message)}}
+function renderRooms(){$('#roomGrid').innerHTML=`<table class="table"><thead><tr><th>Аудитория</th><th>Название</th><th>Предметов</th><th>Действия</th></tr></thead><tbody>${rooms.map(r=>`<tr><td>${esc(r.number)}</td><td>${esc(r.name)}</td><td>${r.asset_count}</td><td><button class="secondary" onclick="openRoom('${r.id}')">Открыть</button></td></tr>`).join('')}</tbody></table>`}
+function renderScanResult(result,allAssets=[]){const canMove=me.role==='Администратор'||me.role==='Инвентаризатор';if(result.kind==='asset'){const currentRoom=result.asset.room_number||'Не распределено';const moveForm=canMove?`<div class="field"><label>Переместить в аудиторию</label><select id="scanMoveRoom"><option value="">Выберите аудиторию</option>${rooms.map(r=>`<option value="${r.id}">${esc(r.number)} — ${esc(r.name)}</option>`).join('')}</select></div><button class="secondary" onclick="moveScannedAsset('${result.asset.id}',$('#scanMoveRoom').value)">Изменить местоположение</button>`:'';const openButton=me.role==='Администратор'?`<button class="secondary" onclick="openAsset('${result.asset.id}')">Карточка предмета</button>`:'';$('#scanResult').innerHTML=`<h3>${esc(result.asset.name)}</h3><p>Текущее местоположение: ${esc(currentRoom)}</p><p>Статус: ${badge(result.asset.status)}</p><div class="asset-actions">${moveForm}${openButton}</div>`;return}const room=result.room;const current=result.assets||[];const candidates=allAssets.filter(a=>a.current_room_id!==room.id);const moveForm=canMove?`<div class="field"><label>Предмет для перемещения сюда</label><select id="scanMoveAsset"><option value="">Выберите предмет</option>${candidates.map(a=>`<option value="${a.id}">${esc(a.name)} — ${esc(a.inventory_number||'без номера')}</option>`).join('')}</select></div><button class="secondary" onclick="moveScannedAsset($('#scanMoveAsset').value,'${room.id}')">Переместить предмет сюда</button>`:'';$('#scanResult').innerHTML=`<h3>${esc(room.number)} — ${esc(room.name)}</h3><p>${current.length} предметов сейчас в аудитории</p><div class="room-assets">${current.map(a=>`<div>${esc(a.name)} • ${badge(a.status)}</div>`).join('')||'<p>Предметов пока нет</p>'}</div>${moveForm}`}
+async function moveScannedAsset(assetId,roomId){if(!assetId||!roomId)return toast('Выберите предмет и аудиторию');try{await api('/api/assets/'+assetId+'/move',{method:'POST',body:JSON.stringify({room_id:roomId})});toast('Местоположение обновлено');await Promise.all([loadRooms(),loadAssets()]);if(lastScannedPayload){const result=await api('/api/scan',{method:'POST',body:JSON.stringify({payload:lastScannedPayload})});const all=await api('/api/assets');renderScanResult(result,all)}}catch(e){toast(e.message)}}
+function modal(html,closable=true){$('#modal').innerHTML=`<div class="modal-box"><div class="modal-head"><h3 style="margin:0">Карточка</h3>${closable?'<button class="secondary" onclick="closeModal()">Закрыть</button>':''}</div>${html}</div>`;$('#modal').classList.remove('hidden')}
+function closeModal(){ $('#modal').classList.add('hidden')}
+function openPassword(required=false){modal(`<h3>${required?'Обязательная смена временного пароля':'Смена пароля'}</h3><div class="field"><label>Новый пароль (минимум 8 символов)</label><input id="passwordNew" type="password" autocomplete="new-password"></div><button class="primary" onclick="changePassword()">Сохранить пароль</button>`,!required)}
+async function changePassword(){try{await api('/api/password',{method:'POST',body:JSON.stringify({password:$('#passwordNew').value})});closeModal();await refresh();toast('Пароль изменён')}catch(e){toast(e.message)}}
+async function openAsset(id){const a=assets.find(x=>x.id===id);if(!a)return toast('Предмет не найден');modal(`<h3>${esc(a.name)}</h3><div class="form-grid">
+<div class="field"><label>Название *</label><input id="eaName" value="${esc(a.name)}"></div><div class="field"><label>Инвентарный номер</label><input id="eaInv" value="${esc(a.inventory_number||'')}"></div>
+<div class="field"><label>№ п/п исходной описи</label><input value="${esc(a.source_sequence??'')}" disabled></div><div class="field"><label>Статус в исходной описи</label><input value="${esc(a.source_status||'')}" disabled></div>
+<div class="field"><label>Категория</label><select id="eaCategory"><option ${a.category==='мебель'?'selected':''}>мебель</option><option ${a.category==='оборудование'?'selected':''}>оборудование</option><option ${a.category==='прочее'?'selected':''}>прочее</option></select></div><div class="field"><label>Статус</label><select id="eaStatus"><option ${a.status==='В наличии'?'selected':''}>В наличии</option><option ${a.status==='Списано'?'selected':''}>Списано</option><option ${a.status==='В ремонте'?'selected':''}>В ремонте</option><option ${a.status==='Ожидает распределения'?'selected':''}>Ожидает распределения</option></select></div>
+<div class="field"><label>Аудитория</label><select id="eaRoom"><option value="" ${!a.current_room_id?'selected':''}>Не распределено</option>${rooms.map(r=>`<option value="${r.id}" ${a.current_room_id===r.id?'selected':''}>${esc(r.number)} — ${esc(r.name)}</option>`).join('')}</select></div><div class="field"><label>Единица измерения</label><input id="eaUnit" value="${esc(a.unit||'шт.')}"></div>
+${numericField('eaPrice','Цена (оценочная стоимость), руб.',a.price)}
+${numericField('eaActualQuantity','Фактическое количество',a.actual_quantity)}
+${numericField('eaActualAmount','Фактическая сумма, руб.',a.actual_amount)}
+<div class="field"><label>Номер (код) счёта</label><input id="eaAccount" value="${esc(a.account_number||'')}"></div>
+${numericField('eaAccountingQuantity','Количество по бухучёту',a.accounting_quantity)}
+${numericField('eaBook','Балансовая стоимость, руб.',a.book_value)}
+<div class="field"><label>Целевая функция актива</label><input id="eaTarget" value="${esc(a.target_function||'')}"></div>
+${numericField('eaShortageQuantity','Недостача — количество',a.shortage_quantity)}
+${numericField('eaShortageAmount','Недостача — сумма, руб.',a.shortage_amount)}
+${numericField('eaSurplusQuantity','Излишки — количество',a.surplus_quantity)}
+${numericField('eaSurplusAmount','Излишки — сумма, руб.',a.surplus_amount)}
+${numericField('eaNonconformingQuantity','Не соответствует условиям — количество',a.nonconforming_quantity)}
+${numericField('eaNonconformingAmount','Не соответствует условиям — сумма, руб.',a.nonconforming_amount)}
+${reviewField('eaFlag', a.review_flag)}
+<div class="field wide"><label>Примечание</label><textarea id="eaNote">${esc(a.note||'')}</textarea></div></div><div class="asset-actions"><button class="primary" onclick="saveAsset('${a.id}')">Сохранить</button><button class="secondary" onclick="qrAsset('${a.id}')">QR-код PNG</button><button class="secondary" onclick="qrPdf('${a.id}')">QR-код PDF</button></div>`)}
+async function saveAsset(id){const d={name:$('#eaName').value,inventory_number:$('#eaInv').value,category:$('#eaCategory').value,status:$('#eaStatus').value,current_room_id:$('#eaRoom').value||null,unit:$('#eaUnit').value,price:numberValue('eaPrice'),actual_quantity:numberValue('eaActualQuantity'),actual_amount:numberValue('eaActualAmount'),account_number:$('#eaAccount').value,accounting_quantity:numberValue('eaAccountingQuantity'),book_value:numberValue('eaBook'),target_function:$('#eaTarget').value,shortage_quantity:numberValue('eaShortageQuantity'),shortage_amount:numberValue('eaShortageAmount'),surplus_quantity:numberValue('eaSurplusQuantity'),surplus_amount:numberValue('eaSurplusAmount'),nonconforming_quantity:numberValue('eaNonconformingQuantity'),nonconforming_amount:numberValue('eaNonconformingAmount'),review_flag:$('#eaFlag').value,note:$('#eaNote').value};try{await api('/api/assets/'+id,{method:'PATCH',body:JSON.stringify(d)});closeModal();await loadRooms();await loadAssets();toast('Изменения сохранены')}catch(e){toast(e.message)}}
+async function qrAsset(id){window.open('/qrcodes/'+id+'.png','_blank')}
+async function qrPdf(id){window.open('/qrcodes/'+id+'.pdf','_blank')}
+async function openRoom(id){const r=rooms.find(x=>x.id===id);if(!r)return toast('Аудитория не найдена');const list=await api('/api/assets?room='+encodeURIComponent(r.number));modal(`<h3>${esc(r.number)} — ${esc(r.name)}</h3><div class="asset-actions admin-only"><button class="primary" onclick="openRoomEdit('${r.id}')">Редактировать</button><button class="secondary" onclick="qrAsset('${r.id}')">QR PNG</button><button class="secondary" onclick="qrPdf('${r.id}')">QR PDF</button></div><div class="room-assets">${list.map(a=>`<div>${esc(a.name)} • ${badge(a.status)}</div>`).join('')||'<p>Предметов нет</p>'}</div>`);if(me.role!=='Администратор')document.querySelectorAll('#modal .admin-only').forEach(e=>e.classList.add('hidden'))}
+function openRoomEdit(id){const r=rooms.find(x=>x.id===id);if(!r)return toast('Аудитория не найдена');modal(`<h3>Редактирование аудитории</h3><div class="form-grid"><div class="field"><label>Номер *</label><input id="erNumber" value="${esc(r.number)}"></div><div class="field"><label>Название *</label><input id="erName" value="${esc(r.name)}"></div></div><button class="primary" onclick="saveRoom('${r.id}')">Сохранить</button>`)}
+async function saveRoom(id){try{await api('/api/rooms/'+id,{method:'PATCH',body:JSON.stringify({number:$('#erNumber').value,name:$('#erName').value})});closeModal();await loadRooms();toast('Аудитория сохранена')}catch(e){toast(e.message)}}
+async function openUserModal(){modal(`<h3>Новый пользователь</h3><div class="form-grid"><div class="field"><label>ФИО</label><input id="uName"></div><div class="field"><label>Логин</label><input id="uLogin"></div><div class="field"><label>Временный пароль</label><input id="uPassword"></div><div class="field"><label>Роль</label><select id="uRole"><option>Администратор</option><option>Инвентаризатор</option><option>Наблюдатель</option></select></div></div><button class="primary" onclick="createUser()">Создать</button>`)}
+async function createUser(){try{await api('/api/users',{method:'POST',body:JSON.stringify({full_name:uName.value,login:uLogin.value,temporary_password:uPassword.value,role:uRole.value})});closeModal();toast('Пользователь создан')}catch(e){toast(e.message)}}
+async function loadHistory(reload=true){
+  if(reload||!historyRows)historyRows=await api('/api/history');
+  const operation=$('#historyOperation'),user=$('#historyUser');
+  const selectedOperation=operation.value,selectedUser=user.value;
+  const operations=[...new Set(historyRows.map(x=>x.operation).filter(Boolean))].sort();
+  const users=[...new Map(historyRows.filter(x=>x.user_id).map(x=>[x.user_id,x.full_name||x.user_id])).entries()];
+  operation.innerHTML='<option value="">Все операции</option>'+operations.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join('');
+  user.innerHTML='<option value="">Все пользователи</option>'+users.map(([id,name])=>`<option value="${esc(id)}">${esc(name)}</option>`).join('');
+  operation.value=selectedOperation;user.value=selectedUser;
+  const query=$('#historyObject').value.trim().toLocaleLowerCase();
+  const from=$('#historyFrom').value,to=$('#historyTo').value;
+  const selectedOp=operation.value,selectedUserId=user.value;
+  const rows=historyRows.filter(x=>{
+    const day=(x.created_at||'').slice(0,10);
+    const matchesObject=!query||[
+      x.object_name,x.object_id,x.object_type,x.old_value,x.new_value,
+      x.old_room_name,x.new_room_name
+    ].some(value=>String(value||'').toLocaleLowerCase().includes(query));
+    return matchesObject&&(!selectedOp||x.operation===selectedOp)
+      &&(!selectedUserId||x.user_id===selectedUserId)
+      &&(!from||day>=from)&&(!to||day<=to);
+  });
+  $('#historyTable').innerHTML=`<table class="table"><thead><tr><th>Дата и время</th><th>Операция</th><th>Тип</th><th>Объект</th><th>Старое значение</th><th>Новое значение</th><th>Пользователь</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${esc(x.created_at)}</td><td>${esc(x.operation)}</td><td>${esc(x.object_type)}</td><td>${esc(x.object_name||x.object_id)}</td><td>${esc(x.old_value||'—')}</td><td>${esc(x.new_value||'—')}</td><td>${esc(x.full_name||'—')}</td></tr>`).join('')||'<tr><td colspan="7">Записей нет</td></tr>'}</tbody></table>`;
+}
+async function loadUsers(){const d=await api('/api/users');$('#userTable').innerHTML=`<table class="table"><thead><tr><th>ФИО</th><th>Логин</th><th>Роль</th><th>Статус</th><th></th></tr></thead><tbody>${d.map(u=>`<tr><td>${esc(u.full_name)}</td><td>${esc(u.login)}</td><td>${esc(u.role)}</td><td>${u.is_active?'Активен':'Деактивирован'}</td><td>${u.is_active?`<button class="danger" onclick="deactivateUser('${u.id}')">Деактивировать</button>`:''}</td></tr>`).join('')}</tbody></table>`}
+async function deactivateUser(id){if(!confirm('Деактивировать пользователя?'))return;await api('/api/users/'+id+'/deactivate',{method:'POST',body:'{}'});await loadUsers()}
+function openAssetCreate(){modal(`<h3>Новый предмет</h3><div class="form-grid">
+<div class="field"><label>Название *</label><input id="nName" required></div><div class="field"><label>Инвентарный номер</label><input id="nInv"></div>
+<div class="field"><label>Категория</label><select id="nCategory"><option>мебель</option><option>оборудование</option><option>прочее</option></select></div><div class="field"><label>Статус</label><select id="nStatus"><option>В наличии</option><option>В ремонте</option><option>Списано</option><option>Ожидает распределения</option></select></div>
+<div class="field"><label>Текущая аудитория *</label><select id="nRoom"><option value="">Выберите аудиторию</option>${rooms.map(r=>`<option value="${r.id}">${esc(r.number)} — ${esc(r.name)}</option>`).join('')}</select></div><div class="field"><label>Единица измерения</label><input id="nUnit" value="шт."></div>
+${numericField('nPrice','Цена (оценочная стоимость), руб.','')}
+${numericField('nActualQuantity','Фактическое количество',1)}
+${numericField('nActualAmount','Фактическая сумма, руб.','')}
+<div class="field"><label>Номер (код) счёта</label><input id="nAccount"></div>
+${numericField('nAccountingQuantity','Количество по бухучёту',1)}
+${numericField('nBook','Балансовая стоимость, руб.','')}
+<div class="field"><label>Целевая функция актива</label><input id="nTarget"></div>
+${numericField('nShortageQuantity','Недостача — количество',0)}
+${numericField('nShortageAmount','Недостача — сумма, руб.',0)}
+${numericField('nSurplusQuantity','Излишки — количество',0)}
+${numericField('nSurplusAmount','Излишки — сумма, руб.',0)}
+${numericField('nNonconformingQuantity','Не соответствует условиям — количество',0)}
+${numericField('nNonconformingAmount','Не соответствует условиям — сумма, руб.',0)}
+${reviewField('nFlag')}
+<div class="field wide"><label>Примечание</label><textarea id="nNote"></textarea></div></div><button class="primary" onclick="createAsset()">Создать предмет</button>`)}
+async function createAsset(){const name=$('#nName').value.trim();const status=$('#nStatus').value;if(!name)return toast('Введите название предмета');if(!$('#nRoom').value&&status!=='Ожидает распределения')return toast('Выберите аудиторию');try{const d=await api('/api/assets',{method:'POST',body:JSON.stringify({name,inventory_number:$('#nInv').value,category:$('#nCategory').value,status,current_room_id:$('#nRoom').value||null,unit:$('#nUnit').value,price:numberValue('nPrice'),actual_quantity:numberValue('nActualQuantity'),actual_amount:numberValue('nActualAmount'),account_number:$('#nAccount').value,accounting_quantity:numberValue('nAccountingQuantity'),book_value:numberValue('nBook'),target_function:$('#nTarget').value,shortage_quantity:numberValue('nShortageQuantity'),shortage_amount:numberValue('nShortageAmount'),surplus_quantity:numberValue('nSurplusQuantity'),surplus_amount:numberValue('nSurplusAmount'),nonconforming_quantity:numberValue('nNonconformingQuantity'),nonconforming_amount:numberValue('nNonconformingAmount'),review_flag:$('#nFlag').value,note:$('#nNote').value})});closeModal();await loadRooms();await loadAssets();toast('Предмет создан');window.open(d.qr_url,'_blank')}catch(e){toast(e.message)}}
+function openRoomCreate(){modal(`<h3>Новая аудитория</h3><div class="form-grid"><div class="field"><label>Номер *</label><input id="rNumber"></div><div class="field"><label>Название *</label><input id="rName"></div></div><button class="primary" onclick="createRoom()">Создать</button>`)}
+async function createRoom(){try{const d=await api('/api/rooms',{method:'POST',body:JSON.stringify({number:rNumber.value,name:rName.value})});closeModal();await loadRooms();await loadAssets();toast('Аудитория создана');window.open(d.qr_url,'_blank')}catch(e){toast(e.message)}}
+$('#loginBtn').onclick=async()=>{try{await api('/api/login',{method:'POST',body:JSON.stringify({login:login.value,password:password.value})});await refresh()}catch(e){toast(e.message)}};
+$('#changePasswordBtn').onclick=()=>openPassword();
+document.querySelectorAll('.nav button').forEach(b=>b.onclick=async()=>{document.querySelectorAll('.nav button').forEach(x=>x.classList.remove('active'));b.classList.add('active');const p=b.dataset.page;document.querySelectorAll('main section[id^="page-"]').forEach(s=>s.classList.add('hidden'));$('#page-'+p).classList.remove('hidden');$('#pageTitle').textContent={'assets':'Имущество','rooms':'Аудитории','scanner':'Сканирование','history':'История','users':'Пользователи'}[p];if(p==='history')await loadHistory();if(p==='users')await loadUsers()});
+assetSearch.oninput=()=>{clearTimeout(assetLoadTimer);assetLoadTimer=setTimeout(()=>loadAssets(),120);scheduleAssetSuggestions()};assetSearch.onkeydown=e=>{if(e.key==='ArrowDown'){if(moveAssetSuggestion(1))e.preventDefault()}else if(e.key==='ArrowUp'){if(moveAssetSuggestion(-1))e.preventDefault()}else if(e.key==='Enter'&&activeSuggestion>=0){const option=$('#assetSuggestions').querySelectorAll('button')[activeSuggestion];if(option){e.preventDefault();selectAssetSuggestion(option.textContent)}}else if(e.key==='Escape')closeAssetSuggestions()};document.addEventListener('click',e=>{if(!e.target.closest('.asset-search'))closeAssetSuggestions()});statusFilter.onchange=loadAssets;categoryFilter.onchange=loadAssets;roomFilter.onchange=loadAssets;
+$('#historyObject').oninput=()=>loadHistory(false);$('#historyOperation').onchange=()=>loadHistory(false);$('#historyFrom').onchange=()=>loadHistory(false);$('#historyTo').onchange=()=>loadHistory(false);$('#historyUser').onchange=()=>loadHistory(false);
+$('#addAssetBtn').onclick=openAssetCreate;$('#addRoomBtn').onclick=openRoomCreate;$('#addUserBtn').onclick=openUserModal;
+$('#exportBtn').onclick=()=>location.href='/api/export';$('#importBtn').onclick=()=>$('#importFile').click();
+$('#importFile').onchange=async()=>{const f=importFile.files[0];if(!f)return;const fd=new FormData();fd.append('file',f);const r=await fetch('/api/import',{method:'POST',body:fd});const d=await r.json();if(!r.ok)return toast(d.error);toast('Импортировано предметов: '+d.created);await loadAssets()};
+$('#startScan').onclick=async()=>{if(!window.Html5Qrcode)return toast('Сканер загружается');const scanner=new Html5Qrcode('reader');try{await scanner.start({facingMode:'environment'},{fps:10,qrbox:250},async payload=>{lastScannedPayload=payload;await scanner.stop();try{const result=await api('/api/scan',{method:'POST',body:JSON.stringify({payload})});const all=result.kind==='room'?await api('/api/assets'):[];renderScanResult(result,all)}catch(e){toast(e.message)}})}catch(e){toast('Не удалось запустить камеру: '+e.message)}};
+api('/api/me').then(refresh).catch(()=>{})
+</script>
+</body>
+</html>
